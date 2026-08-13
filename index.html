@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain Rot スラング ジェネレーター</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen overflow-x-hidden">
+<div class="max-w-3xl mx-auto px-4 py-8">
+  <div class="text-center mb-6">
+    <div class="text-5xl mb-2">🧠💀</div>
+    <h1 class="text-4xl font-black mb-2 bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">
+      Brain Rot Generator
+    </h1>
+    <p class="text-gray-400 text-sm">Z世代/Gen Alpha流行スラングをランダム合成</p>
+  </div>
+
+  <!-- 生成ボタン -->
+  <div class="text-center mb-6">
+    <button onclick="generate()" id="gen_btn"
+      class="bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-black text-xl px-10 py-4 rounded-2xl shadow-lg shadow-purple-900/50 transition transform hover:scale-105 active:scale-95"
+      aria-label="Brain Rotセンテンスを生成">
+      ⚡ GENERATE ⚡
+    </button>
+  </div>
+
+  <!-- 出力 -->
+  <div class="bg-gray-900 border border-purple-700/50 rounded-2xl p-6 mb-4 min-h-24 relative">
+    <div id="output" class="text-2xl font-bold text-center leading-relaxed text-white">
+      ボタンを押してBrain Rotな文章を生成！
+    </div>
+  </div>
+
+  <!-- コピーボタン -->
+  <div class="flex gap-3 justify-center mb-8">
+    <button onclick="copyText()" id="copy_btn"
+      class="bg-gray-700 hover:bg-gray-600 text-white px-6 py-2 rounded-xl transition"
+      aria-label="テキストをコピー">📋 コピー</button>
+    <button onclick="saveHistory()"
+      class="bg-purple-800 hover:bg-purple-700 text-white px-6 py-2 rounded-xl transition"
+      aria-label="お気に入りに保存">⭐ 保存</button>
+  </div>
+
+  <!-- 単語解説 -->
+  <div class="bg-gray-900 border border-gray-700 rounded-2xl p-5 mb-6" id="glossary_section" style="display:none">
+    <h2 class="font-bold text-purple-400 mb-3">📖 使われたスラング解説</h2>
+    <div id="glossary" class="space-y-2 text-sm"></div>
+  </div>
+
+  <!-- お気に入り -->
+  <div class="bg-gray-900 border border-gray-700 rounded-2xl p-5">
+    <h2 class="font-bold text-gray-300 mb-3">⭐ 保存済み</h2>
+    <div id="saved_list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+  </div>
+
+  <!-- スラング辞典ボタン -->
+  <div class="text-center mt-6">
+    <button onclick="toggleDictionary()" class="text-xs text-gray-500 hover:text-gray-300 transition underline" aria-label="全スラング辞典を表示">
+      📚 全スラング辞典を見る
+    </button>
+    <div id="dictionary" class="hidden mt-4 bg-gray-900 border border-gray-700 rounded-2xl p-4"></div>
+  </div>
+</div>
+
+<script>
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+const SLANG = [
+  { word: 'skibidi', meaning: 'Z世代発祥の無意味な感嘆詞。元はYouTubeシリーズ「Skibidi Toilet」から。カオスや面白いものを表す。', type: 'adj' },
+  { word: 'rizz', meaning: 'カリスマ・異性を惹きつける魅力。"unspoken rizz"は言葉なしに魅了する能力。', type: 'noun' },
+  { word: 'sigma', meaning: 'アルファ男性の上位概念。群れに属さず独自のルールで生きる人。', type: 'adj' },
+  { word: 'NPC', meaning: 'ゲームのノンプレイヤーキャラクター転用。自分の意志なく行動する人。', type: 'noun' },
+  { word: 'slay', meaning: '最高にこなす・完璧にやり遂げる。ファッションや行動を圧倒的にこなすこと。', type: 'verb' },
+  { word: 'no cap', meaning: '嘘なし・マジで。"cap"が嘘を意味するため否定形で真実を強調。', type: 'phrase' },
+  { word: 'goated', meaning: 'GOAT（Greatest Of All Time）の形容詞形。史上最高レベルであること。', type: 'adj' },
+  { word: 'bussin', meaning: '最高においしい・最高に良い。食べ物や体験が極めて優れていること。', type: 'adj' },
+  { word: 'lowkey', meaning: 'ひっそりと・あまり公にしたくないが。控えめな肯定や秘密の共有。', type: 'adv' },
+  { word: 'based', meaning: '自分の意見を堂々と持ち流行に左右されないこと。真に自分らしい行動。', type: 'adj' },
+  { word: 'W', meaning: 'Win（勝利）の略。成功・良い結果を簡潔に表現。反対はL（Loss）。', type: 'noun' },
+  { word: 'sus', meaning: 'suspicious（怪しい）の略。Among Usゲームで広まりスラング化。', type: 'adj' },
+  { word: 'mid', meaning: '平凡・普通・特筆すべきことがない。期待外れを表す軽蔑的表現。', type: 'adj' },
+  { word: 'delulu', meaning: 'delusional（妄想的）の短縮形。非現実的な期待や考えを持つこと。', type: 'adj' },
+  { word: 'hits different', meaning: '他とは異なる特別な感覚を与える。同じものでも状況により特別に感じること。', type: 'phrase' },
+  { word: 'understood the assignment', meaning: '完璧に仕事をこなした・期待以上のことをした。', type: 'phrase' },
+  { word: 'era', meaning: '〜の時代・フェーズ。「今は〇〇 era」で自分の現在のテーマを表す。', type: 'noun' },
+  { word: 'ate', meaning: '圧倒的なパフォーマンスをした。"she ate" = 彼女はやり切った。', type: 'verb' },
+  { word: 'it\'s giving', meaning: '〜の雰囲気を醸し出している。ファッションや態度の描写に使う。', type: 'phrase' },
+  { word: 'main character', meaning: '自分が物語の主人公のように振る舞うこと。自己中心的だが前向きな意味も。', type: 'noun' },
+];
+
+const TEMPLATES = [
+  (s) => `fr fr this ${s.adj1} ${s.noun1} is absolutely ${s.adj2}, no cap`,
+  (s) => `bro is ${s.adj1} af and ${s.verb1}ing the ${s.noun1}, ${s.phrase1}`,
+  (s) => `the ${s.noun1} really ${s.phrase2} after that ${s.adj1} ${s.verb1}`,
+  (s) => `POV: you're a ${s.adj1} ${s.noun1} who just ${s.verb1}d the ${s.noun2}`,
+  (s) => `this ${s.noun1} is giving ${s.adj1} ${s.noun2} energy and it's ${s.adj2}`,
+  (s) => `${s.adj1} ${s.noun1} understood the assignment and now ${s.verb1}ing`,
+  (s) => `my ${s.noun1} era just started and it's already ${s.adj1} and ${s.adj2}`,
+  (s) => `why is this ${s.noun1} so ${s.adj1}? it ${s.phrase2} different rn`,
+];
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function getRandom(type) {
+  const filtered = SLANG.filter(s => s.type === type);
+  return filtered.length > 0 ? pick(filtered) : pick(SLANG);
+}
+
+let usedSlang = [];
+let currentText = '';
+
+function generate() {
+  const adj1 = getRandom('adj');
+  const adj2 = getRandom('adj');
+  const noun1 = getRandom('noun');
+  const noun2 = getRandom('noun');
+  const verb1 = getRandom('verb');
+  const phrase1 = getRandom('phrase');
+  const phrase2 = getRandom('phrase');
+
+  const slots = { adj1: adj1.word, adj2: adj2.word, noun1: noun1.word, noun2: noun2.word,
+    verb1: verb1.word, phrase1: phrase1.word, phrase2: phrase2.word };
+
+  const template = pick(TEMPLATES);
+  currentText = template(slots);
+  usedSlang = [adj1, adj2, noun1, noun2, verb1, phrase1, phrase2].filter((v,i,a) => a.indexOf(v) === i);
+
+  // Animate
+  const out = document.getElementById('output');
+  out.style.opacity = 0;
+  setTimeout(() => {
+    out.innerHTML = highlightSlang(currentText);
+    out.style.opacity = 1;
+    out.style.transition = 'opacity 0.3s';
+    showGlossary();
+  }, 150);
+
+  // Button animation
+  const btn = document.getElementById('gen_btn');
+  btn.style.transform = 'scale(0.95)';
+  setTimeout(() => btn.style.transform = '', 100);
+}
+
+function highlightSlang(text) {
+  let result = escapeHtml(text);
+  SLANG.forEach(s => {
+    const escaped = escapeHtml(s.word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    result = result.replace(new RegExp('\\b' + escaped + '\\b', 'gi'),
+      `<span class="text-pink-400 font-black cursor-help" title="${escapeHtml(s.meaning)}">${escapeHtml(s.word)}</span>`);
+  });
+  return result;
+}
+
+function showGlossary() {
+  const unique = usedSlang.filter((v, i, a) => a.findIndex(x => x.word === v.word) === i);
+  const el = document.getElementById('glossary');
+  el.innerHTML = unique.map(s => `<div class="bg-gray-800/60 rounded-lg px-3 py-2">
+    <span class="text-pink-400 font-bold">${escapeHtml(s.word)}</span>
+    <span class="text-gray-500 text-xs ml-2">[${escapeHtml(s.type)}]</span>
+    <p class="text-gray-300 mt-0.5">${escapeHtml(s.meaning)}</p>
+  </div>`).join('');
+  document.getElementById('glossary_section').style.display = '';
+}
+
+function copyText() {
+  if (!currentText) return;
+  navigator.clipboard.writeText(currentText).then(() => {
+    const btn = document.getElementById('copy_btn');
+    btn.textContent = '✅ コピー済！';
+    setTimeout(() => btn.textContent = '📋 コピー', 1500);
+  });
+}
+
+const saved = JSON.parse(localStorage.getItem('brain_rot_saved') || '[]');
+function saveHistory() {
+  if (!currentText) return;
+  if (saved.includes(currentText)) return;
+  saved.unshift(currentText);
+  if (saved.length > 10) saved.pop();
+  localStorage.setItem('brain_rot_saved', JSON.stringify(saved));
+  renderSaved();
+}
+
+function renderSaved() {
+  const el = document.getElementById('saved_list');
+  if (saved.length === 0) {
+    el.innerHTML = '<p class="text-gray-600 text-xs">まだ保存なし</p>';
+    return;
+  }
+  el.innerHTML = saved.map((t, i) =>
+    `<div class="flex items-start gap-2 bg-gray-800/60 rounded-lg px-3 py-2">
+      <span class="text-purple-400 text-sm flex-1 break-all">${escapeHtml(t)}</span>
+      <button onclick="removeSaved(${i})" class="text-gray-600 hover:text-red-400 text-xs flex-shrink-0" aria-label="削除">✕</button>
+    </div>`
+  ).join('');
+}
+
+function removeSaved(i) {
+  saved.splice(i, 1);
+  localStorage.setItem('brain_rot_saved', JSON.stringify(saved));
+  renderSaved();
+}
+
+function toggleDictionary() {
+  const el = document.getElementById('dictionary');
+  el.classList.toggle('hidden');
+  if (!el.classList.contains('hidden')) {
+    el.innerHTML = SLANG.map(s => `<div class="mb-2 text-sm">
+      <span class="text-pink-400 font-bold">${escapeHtml(s.word)}</span>
+      <span class="text-gray-500 ml-1">[${escapeHtml(s.type)}]</span>
+      <span class="text-gray-300 ml-2">${escapeHtml(s.meaning)}</span>
+    </div>`).join('');
+  }
+}
+
+renderSaved();
+</script>
+</body>
+</html>
